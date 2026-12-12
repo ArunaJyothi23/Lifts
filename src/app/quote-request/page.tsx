@@ -3,8 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function QuoteRequestPage() {
+  const cms = usePageCms("/quote-request", {
+    badgeText: "VISION LIFTS & SOLUTIONS / TELANGANA",
+    heroTitle: "Quote Request",
+    heroSubtitle:
+      "A meaningful proposal starts with a clear brief. Share your building and intended application; technical specifications follow assessment.",
+  });
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -87,13 +94,14 @@ export default function QuoteRequestPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
           <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#863078] mb-2">
-            VISION LIFTS & SOLUTIONS / TELANGANA
+            {cms.badgeText || "VISION LIFTS & SOLUTIONS / TELANGANA"}
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            Quote Request
+            {cms.heroTitle || "Quote Request"}
           </h1>
           <p className="mt-3 text-base text-slate-600 max-w-3xl leading-relaxed">
-            A meaningful proposal starts with a clear brief. Share your building and intended application; technical specifications follow assessment.
+            {cms.heroSubtitle ||
+              "A meaningful proposal starts with a clear brief. Share your building and intended application; technical specifications follow assessment."}
           </p>
         </div>
 

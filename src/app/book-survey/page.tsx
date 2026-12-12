@@ -6,8 +6,13 @@ import Image from "next/image";
 import { COMPANY_INFO } from "@/data/siteData";
 import TypewriterText from "@/components/TypewriterText";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function BookSurveyPage() {
+  const cms = usePageCms("/book-survey", {
+    heroSubtitle:
+      "Our senior elevator engineers visit your building across Karimnagar, Hyderabad, Warangal, and all Telangana districts to laser-measure shaft dimensions, pit depth, overhead clearance, and power lines — 100% free with zero obligation.",
+  });
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -95,7 +100,13 @@ export default function BookSurveyPage() {
             ZERO-COST ENGINEER VISIT ACROSS ALL <AnimatedCounter value="33" /> TELANGANA DISTRICTS
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight relative z-10">
-            Book a Free Hoistway <span className="text-shimmer-brand">Site Survey</span>
+            {cms.heroTitle ? (
+              cms.heroTitle
+            ) : (
+              <>
+                Book a Free Hoistway <span className="text-shimmer-brand">Site Survey</span>
+              </>
+            )}
           </h1>
 
           {/* Dynamic Typewriter text loading */}
@@ -115,7 +126,8 @@ export default function BookSurveyPage() {
           </div>
 
           <p className="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed relative z-10">
-            Our senior elevator engineers visit your building across Karimnagar, Hyderabad, Warangal, and all Telangana districts to laser-measure shaft dimensions, pit depth, overhead clearance, and power lines — <strong>100% free with zero obligation</strong>.
+            {cms.heroSubtitle ||
+              "Our senior elevator engineers visit your building across Karimnagar, Hyderabad, Warangal, and all Telangana districts to laser-measure shaft dimensions, pit depth, overhead clearance, and power lines — 100% free with zero obligation."}
           </p>
         </div>
 

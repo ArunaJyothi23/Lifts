@@ -5,8 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteSurveyModal from "@/components/SiteSurveyModal";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function CabinsFinishesPage() {
+  const cms = usePageCms("/cabins-finishes", {
+    badgeText: "Cabin Studio · Designer Finishes & Architectural Options",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [brochureDownloaded, setBrochureDownloaded] = useState(false);
 
@@ -178,13 +182,19 @@ export default function CabinsFinishesPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#a22b51] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#a22b51]"></span>
                 </span>
-                Cabin Studio · Designer Finishes & Architectural Options
+                {cms.badgeText || "Cabin Studio · Designer Finishes & Architectural Options"}
               </div>
 
               {/* Massive Display Title */}
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-slate-900 leading-none">
-                <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">Cabins</span>{" "}
-                <span className="text-slate-900">& Finishes</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">Cabins</span>{" "}
+                    <span className="text-slate-900">& Finishes</span>
+                  </>
+                )}
               </h1>
 
               {/* 3 Sneha-style Feature Pills */}

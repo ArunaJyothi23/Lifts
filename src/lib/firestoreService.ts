@@ -2,6 +2,7 @@ import { db, isFirebaseConfigured } from "./firebase";
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   setDoc,
   deleteDoc,
@@ -163,6 +164,78 @@ export async function deleteProjectFromFirestore(id: string): Promise<boolean> {
     return true;
   } catch (err) {
     console.error("Failed to delete project from Firestore:", err);
+    return false;
+  }
+}
+
+// ============================================================================
+// WEBSITE PAGES CMS CONTENT SERVICE
+// ============================================================================
+export interface PageSectionItem {
+  heading: string;
+  body: string;
+  icon?: string;
+}
+
+export interface PageContentConfig {
+  slug: string;
+  pageName: string;
+  category: "Core" | "Product Series" | "Operations" | "Legal";
+  badgeIcon?: string;
+  badgeText: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  primaryCtaLabel: string;
+  primaryCtaHref: string;
+  heroImage: string;
+  secondaryImage: string;
+  bodyHighlight: string;
+  sections?: PageSectionItem[];
+  lastUpdated: string;
+}
+
+export async function getPageContentBySlugFromFirestore(
+  slug: string
+): Promise<PageContentConfig | null> {
+  if (!isFirebaseConfigured || !db) return null;
+  try {
+    const docId = slug === "/" ? "root" : slug.replace(/^\//, "").replace(/\//g, "_");
+    const docRef = doc(db, "page_contents", docId);
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return null;
+    return snap.data() as PageContentConfig;
+  } catch (err: any) {
+    if (err?.code !== "permission-denied") {
+      console.warn("Could not fetch page content from Firestore:", err);
+    }
+    return null;
+  }
+}
+
+export async function getPageContentsFromFirestore(): Promise<PageContentConfig[] | null> {
+  if (!isFirebaseConfigured || !db) return null;
+  try {
+    const colRef = collection(db, "page_contents");
+    const snapshot = await getDocs(colRef);
+    if (snapshot.empty) return null;
+    return snapshot.docs.map((d) => d.data() as PageContentConfig);
+  } catch (err: any) {
+    if (err?.code !== "permission-denied") {
+      console.warn("Could not fetch page contents from Firestore:", err);
+    }
+    return null;
+  }
+}
+
+export async function savePageContentToFirestore(page: PageContentConfig): Promise<boolean> {
+  if (!isFirebaseConfigured || !db) return false;
+  try {
+    const docId = page.slug === "/" ? "root" : page.slug.replace(/^\//, "").replace(/\//g, "_");
+    const docRef = doc(db, "page_contents", docId);
+    await setDoc(docRef, page, { merge: true });
+    return true;
+  } catch (err) {
+    console.error("Failed to save page content to Firestore:", err);
     return false;
   }
 }

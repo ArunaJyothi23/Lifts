@@ -8,8 +8,14 @@ import SiteSurveyModal from "@/components/SiteSurveyModal";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function SolutionsPage() {
+  const cms = usePageCms("/solutions", {
+    badgeText: "Custom Engineered Elevator Systems",
+    heroSubtitle:
+      "From whisper-quiet pitless villa elevators running on single-phase household power to high-capacity hospital bed lifts and heavy industrial freight systems across all 33 districts of Telangana.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("all");
 
@@ -82,13 +88,19 @@ export default function SolutionsPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#863078] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887]"></span>
                 </span>
-                <span>Custom Engineered Elevator Systems</span>
+                <span>{cms.badgeText || "Custom Engineered Elevator Systems"}</span>
               </div>
 
               {/* Main Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[50px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                Elevator solutions for{" "}
-                <span className="text-shimmer-brand font-black">every building.</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    Elevator solutions for{" "}
+                    <span className="text-shimmer-brand font-black">every building.</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter text loading */}
@@ -109,7 +121,8 @@ export default function SolutionsPage() {
 
               {/* Executive Subtitle */}
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                From whisper-quiet pitless villa elevators running on single-phase household power to high-capacity hospital bed lifts and heavy industrial freight systems across all 33 districts of Telangana.
+                {cms.heroSubtitle ||
+                  "From whisper-quiet pitless villa elevators running on single-phase household power to high-capacity hospital bed lifts and heavy industrial freight systems across all 33 districts of Telangana."}
               </p>
 
               {/* Action Buttons Cluster (Guaranteed High-Contrast White Text) */}

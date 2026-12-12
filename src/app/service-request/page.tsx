@@ -3,8 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function ServiceRequestPage() {
+  const cms = usePageCms("/service-request", {
+    badgeText: "VISION LIFTS & SOLUTIONS / TELANGANA",
+    heroTitle: "Service Request",
+    heroSubtitle:
+      "Report a routine maintenance or repair concern. Describe the asset and issue so the service team can dispatch a qualified elevator technician.",
+  });
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -75,13 +82,14 @@ export default function ServiceRequestPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#863078] mb-2">
-            VISION LIFTS & SOLUTIONS / TELANGANA
+            {cms.badgeText || "VISION LIFTS & SOLUTIONS / TELANGANA"}
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            Service Request
+            {cms.heroTitle || "Service Request"}
           </h1>
           <p className="mt-3 text-base text-slate-600 max-w-3xl leading-relaxed">
-            Report a routine maintenance or repair concern. Describe the asset and issue so the service team can dispatch a qualified elevator technician.
+            {cms.heroSubtitle ||
+              "Report a routine maintenance or repair concern. Describe the asset and issue so the service team can dispatch a qualified elevator technician."}
           </p>
         </div>
 

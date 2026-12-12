@@ -6,8 +6,14 @@ import Link from "next/link";
 import SiteSurveyModal from "@/components/SiteSurveyModal";
 import { COMPANY_INFO } from "@/data/siteData";
 import ScrollReveal from "@/components/ScrollReveal";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function VLSeriesPage() {
+  const cms = usePageCms("/vl-series", {
+    badgeText: "Product Series · For Commercial & Corporate Towers",
+    heroSubtitle:
+      "High-performance vertical transit engineered for IT parks, commercial office complexes, retail malls, and corporate headquarters across Telangana. Powered by permanent magnet synchronous gearless machines delivering up to 40% energy reduction and intelligent group dispatch.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [brochureDownloaded, setBrochureDownloaded] = useState(false);
 
@@ -179,13 +185,19 @@ export default function VLSeriesPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#423887] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#423887]"></span>
                 </span>
-                Product Series · For Commercial & Corporate Towers
+                {cms.badgeText || "Product Series · For Commercial & Corporate Towers"}
               </div>
 
               {/* Massive Display Title */}
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-slate-900 leading-none">
-                <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">VL</span>{" "}
-                <span className="text-slate-900">Series</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">VL</span>{" "}
+                    <span className="text-slate-900">Series</span>
+                  </>
+                )}
               </h1>
 
               {/* 3 Sneha-style Feature Pills - Zero Harsh Black */}
@@ -203,9 +215,8 @@ export default function VLSeriesPage() {
 
               {/* Intro Description */}
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal max-w-2xl pt-1">
-                High-performance vertical transit engineered for IT parks, commercial office complexes, retail 
-                malls, and corporate headquarters across Telangana. Powered by permanent magnet synchronous 
-                gearless machines delivering up to 40% energy reduction and intelligent group dispatch.
+                {cms.heroSubtitle ||
+                  "High-performance vertical transit engineered for IT parks, commercial office complexes, retail malls, and corporate headquarters across Telangana. Powered by permanent magnet synchronous gearless machines delivering up to 40% energy reduction and intelligent group dispatch."}
               </p>
 
               {/* 5 Sneha-style Checkmark Feature Pills */}

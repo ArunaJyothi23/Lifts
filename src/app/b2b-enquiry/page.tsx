@@ -3,8 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function B2BBulkEnquiryPage() {
+  const cms = usePageCms("/b2b-enquiry", {
+    badgeText: "VISION LIFTS & SOLUTIONS / PRODUCTION HUB",
+    heroTitle: "B2B Component Bulk Enquiry",
+    heroSubtitle:
+      "Bring your sourcing requirements together. Share quantities, references and technical specifications for direct factory OEM supply across India.",
+  });
   const [formData, setFormData] = useState({
     name: "",
     companyName: "",
@@ -80,13 +87,14 @@ export default function B2BBulkEnquiryPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
           <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#863078] mb-2">
-            VISION LIFTS & SOLUTIONS / PRODUCTION HUB
+            {cms.badgeText || "VISION LIFTS & SOLUTIONS / PRODUCTION HUB"}
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            B2B Component Bulk Enquiry
+            {cms.heroTitle || "B2B Component Bulk Enquiry"}
           </h1>
           <p className="mt-3 text-base text-slate-600 max-w-3xl leading-relaxed">
-            Bring your sourcing requirements together. Share quantities, references and technical specifications for direct factory OEM supply across India.
+            {cms.heroSubtitle ||
+              "Bring your sourcing requirements together. Share quantities, references and technical specifications for direct factory OEM supply across India."}
           </p>
         </div>
 

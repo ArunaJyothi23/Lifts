@@ -67,11 +67,11 @@ export const COMPANY_INFO = {
   address: "0-5-240, Kisan Nagar, Near Surya Paper, Karimnagar, Telangana – 505001",
   karimnagarAddress: "0-5-240, Kisan Nagar, Near Surya Paper, Karimnagar, Telangana – 505001",
   hyderabadAddress: "Hyderabad Regional Hub, Telangana",
-  operatingSince: "Operating Since 2014",
+  operatingSince: "Operating Since 2012",
   regionalPresence: "Karimnagar Central HQ & Workshop · Hyderabad Regional Hub · Warangal · Nizamabad · Jagtial · Ramagundam",
   statesServed: "Telangana & South India",
   stats: [
-    { value: "2014", label: "Operating Since" },
+    { value: "2012", label: "Operating Since" },
     { value: "500+", label: "Completed Installations" },
     { value: "99.8%", label: "Uptime Reliability" },
     { value: "24/7", label: "Emergency Support" },

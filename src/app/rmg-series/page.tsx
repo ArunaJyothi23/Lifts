@@ -5,8 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteSurveyModal from "@/components/SiteSurveyModal";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function RMGSeriesPage() {
+  const cms = usePageCms("/rmg-series", {
+    badgeText: "Product Series · For Healthcare & Hospitals",
+    heroSubtitle:
+      "Critical care vertical mobility engineered for multi-specialty hospitals, trauma centers, nursing homes, and diagnostic labs. Designed with jerk-free S-curve deceleration and deep cabin dimensions for ICU beds, life-support equipment, and emergency medical teams.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [brochureDownloaded, setBrochureDownloaded] = useState(false);
 
@@ -178,13 +184,19 @@ export default function RMGSeriesPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#a22b51] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#a22b51]"></span>
                 </span>
-                Product Series · For Healthcare & Hospitals
+                {cms.badgeText || "Product Series · For Healthcare & Hospitals"}
               </div>
 
               {/* Massive Display Title */}
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-slate-900 leading-none">
-                <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">RMG</span>{" "}
-                <span className="text-slate-900">Series</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">RMG</span>{" "}
+                    <span className="text-slate-900">Series</span>
+                  </>
+                )}
               </h1>
 
               {/* 3 Sneha-style Feature Pills */}
@@ -202,9 +214,8 @@ export default function RMGSeriesPage() {
 
               {/* Intro Description */}
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal max-w-2xl pt-1">
-                Critical care vertical mobility engineered for multi-specialty hospitals, trauma centers, 
-                nursing homes, and diagnostic labs. Designed with jerk-free S-curve deceleration and deep 
-                cabin dimensions for ICU beds, life-support equipment, and emergency medical teams.
+                {cms.heroSubtitle ||
+                  "Critical care vertical mobility engineered for multi-specialty hospitals, trauma centers, nursing homes, and diagnostic labs. Designed with jerk-free S-curve deceleration and deep cabin dimensions for ICU beds, life-support equipment, and emergency medical teams."}
               </p>
 
               {/* 5 Sneha-style Checkmark Feature Pills */}

@@ -86,7 +86,7 @@ export default function CustomerPortalLoginPage() {
             ← Back to Website
           </Link>
           <span className="text-slate-600">|</span>
-          <Link href="/admin/login" className="text-slate-400 hover:text-emerald-400 transition-colors">
+          <Link href="/login" className="text-slate-400 hover:text-emerald-400 transition-colors">
             Operations Admin
           </Link>
         </div>

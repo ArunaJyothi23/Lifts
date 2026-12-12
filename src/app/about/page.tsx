@@ -7,12 +7,19 @@ import SiteSurveyModal from "@/components/SiteSurveyModal";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function AboutPage() {
+  const cms = usePageCms("/about", {
+    badgeText: "Operating Since 2012 · Telangana, India",
+    heroTitle: "About Vision Lifts & Solutions",
+    heroSubtitle:
+      "Founded with a mission to bring engineering rigor and direct accountability to vertical transportation, Vision Lifts & Solutions has been designing, manufacturing, and installing precision elevators across Telangana since 2012.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
 
   const stats = [
-    { value: "2014", label: "Operating Since", sub: "Founded in Telangana" },
+    { value: "2012", label: "Operating Since", sub: "Founded in Telangana" },
     { value: "500+", label: "Landmark Sites", sub: "Villas, towers & healthcare" },
     { value: "33", label: "Districts Covered", sub: "Statewide technical presence" },
     { value: "<30m", label: "Emergency SLA", sub: "Direct mobile technician dispatch" },
@@ -65,7 +72,7 @@ export default function AboutPage() {
   // Company Milestones
   const milestones = [
     {
-      year: "2014",
+      year: "2012",
       badge: "Founding Era",
       title: "Foundation in Karimnagar",
       desc: "Vision Lifts & Solutions was established to provide direct, engineer-led vertical mobility solutions across Telangana.",
@@ -147,12 +154,16 @@ export default function AboutPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#863078] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887]"></span>
                 </span>
-                <span>Operating Since 2014 · Telangana, India</span>
+                <span>{cms.badgeText || "Operating Since 2012 · Telangana, India"}</span>
               </div>
 
               {/* Simple Main Heading as Requested */}
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[50px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                About Vision Lifts & <span className="text-shimmer-brand font-black">Solutions</span>
+                {cms.heroTitle || (
+                  <>
+                    About Vision Lifts &amp; <span className="text-shimmer-brand font-black">Solutions</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter Text Loading */}
@@ -160,7 +171,7 @@ export default function AboutPage() {
                 <span className="text-slate-400 font-medium">Core Values:</span>
                 <TypewriterText
                   words={[
-                    "Operating Since 2014 with Uncompromising Engineering Integrity",
+                    "Operating Since 2012 with Uncompromising Engineering Integrity",
                     "Direct Field Engineer Accountability — Zero Third-Party Subcontracting",
                     "Over 500+ Landmark Sites Operational Across Telangana",
                     "IS 14665 & NBC 2016 Certified Life-Safety Standards",
@@ -173,7 +184,8 @@ export default function AboutPage() {
 
               {/* Company Concept & Background */}
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                Founded with a mission to bring engineering rigor and direct accountability to vertical transportation, <strong>Vision Lifts & Solutions</strong> has been designing, manufacturing, and installing precision elevators across Telangana since 2014. We bridge the gap between imported tier-1 component standards and local, rapid service responsiveness.
+                {cms.heroSubtitle ||
+                  "Founded with a mission to bring engineering rigor and direct accountability to vertical transportation, Vision Lifts & Solutions has been designing, manufacturing, and installing precision elevators across Telangana since 2012. We bridge the gap between imported tier-1 component standards and local, rapid service responsiveness."}
               </p>
 
               {/* Hero Call-To-Action Cluster */}
@@ -239,7 +251,7 @@ export default function AboutPage() {
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-10">
                     <div className="px-2.5 sm:px-3 py-1 bg-white/95 backdrop-blur-md rounded-full text-[10px] font-black text-[#423887] border border-purple-100 shadow-xs flex items-center gap-1.5 shrink min-w-0">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                      <span className="truncate">Since 2014</span>
+                      <span className="truncate">Since 2012</span>
                     </div>
 
                     <div className="shrink-0 px-2.5 py-1 bg-slate-900/90 backdrop-blur-md rounded-full text-[10px] font-bold text-amber-300 border border-slate-700 shadow-xs">
@@ -370,7 +382,7 @@ export default function AboutPage() {
                         Ramesh Vilasagar
                       </h3>
                       <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                        Operating Since 2014 with extensive hands-on expertise in traction mechanics, VVVF microprocessor controls, hydraulic systems, and certified hoistway structural erection.
+                        Operating Since 2012 with extensive hands-on expertise in traction mechanics, VVVF microprocessor controls, hydraulic systems, and certified hoistway structural erection.
                       </p>
                       
                       <div className="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
@@ -395,7 +407,7 @@ export default function AboutPage() {
                 </h2>
 
                 <p className="text-slate-600 leading-relaxed text-sm sm:text-base">
-                  When founding the company in 2014, the driving philosophy was straightforward: treat every elevator hoistway as if our own families would step into that cabin daily. We take full ownership of the lifecycle—from blueprint planning to round-the-clock maintenance.
+                  When founding the company in 2012, the driving philosophy was straightforward: treat every elevator hoistway as if our own families would step into that cabin daily. We take full ownership of the lifecycle—from blueprint planning to round-the-clock maintenance.
                 </p>
 
                 {/* Signed Quote Card */}
@@ -588,7 +600,7 @@ export default function AboutPage() {
       </section>
 
       {/* =========================================================================
-          6. COMPANY JOURNEY TIMELINE (Operating Since 2014)
+          6. COMPANY JOURNEY TIMELINE (Operating Since 2012)
           ========================================================================= */}
       <section className="py-14 sm:py-20 bg-slate-50/60 border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -598,7 +610,7 @@ export default function AboutPage() {
                 Company Journey
               </span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-2 tracking-tight">
-                Operating Since 2014
+                Operating Since 2012
               </h2>
               <p className="text-slate-500 text-xs sm:text-sm mt-1.5">
                 A concise chronicle of consistent vertical engineering growth and landmark installations.

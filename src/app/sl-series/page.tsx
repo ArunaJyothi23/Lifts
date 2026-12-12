@@ -5,8 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteSurveyModal from "@/components/SiteSurveyModal";
 import { COMPANY_INFO } from "@/data/siteData";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function SLSeriesPage() {
+  const cms = usePageCms("/sl-series", {
+    badgeText: "Product Series · For Villas & Independent Homes",
+    heroSubtitle:
+      "Elegance meets comfort for modern living. The SL Series is exclusively developed for villas, duplexes, and existing structures with space constraints. It is a machine-room-less elevator designed to fit into existing buildings without a new lift shaft.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [brochureDownloaded, setBrochureDownloaded] = useState(false);
 
@@ -178,13 +184,19 @@ export default function SLSeriesPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#a22b51] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#a22b51]"></span>
                 </span>
-                Product Series · For Villas & Independent Homes
+                {cms.badgeText || "Product Series · For Villas & Independent Homes"}
               </div>
 
               {/* Massive Display Title */}
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-slate-900 leading-none">
-                <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">SL</span>{" "}
-                <span className="text-slate-900">Series</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    <span className="bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] bg-clip-text text-transparent">SL</span>{" "}
+                    <span className="text-slate-900">Series</span>
+                  </>
+                )}
               </h1>
 
               {/* 3 Sneha-style Feature Pills */}
@@ -202,9 +214,8 @@ export default function SLSeriesPage() {
 
               {/* Intro Description */}
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal max-w-2xl pt-1">
-                Elegance meets comfort for modern living. The SL Series is exclusively developed for villas, 
-                duplexes, and existing structures with space constraints. It is a machine-room-less elevator 
-                designed to fit into existing buildings without a new lift shaft.
+                {cms.heroSubtitle ||
+                  "Elegance meets comfort for modern living. The SL Series is exclusively developed for villas, duplexes, and existing structures with space constraints. It is a machine-room-less elevator designed to fit into existing buildings without a new lift shaft."}
               </p>
 
               {/* 5 Sneha-style Checkmark Feature Pills */}

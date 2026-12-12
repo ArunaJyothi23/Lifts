@@ -13,7 +13,10 @@ export default function ConditionalLayout({
 }) {
   const pathname = usePathname();
   const isAdminOrPortal = Boolean(
-    pathname && (pathname.startsWith("/admin") || pathname.startsWith("/portal"))
+    pathname &&
+      (pathname.startsWith("/admin") ||
+        pathname.startsWith("/portal") ||
+        pathname === "/login")
   );
 
   return (

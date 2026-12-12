@@ -9,8 +9,13 @@ import { COMPANY_INFO } from "@/data/siteData";
 export default function Footer() {
   const pathname = usePathname();
 
-  // On Admin and Portal console routes, do not render marketing website footer
-  if (pathname && (pathname.startsWith("/admin") || pathname.startsWith("/portal"))) {
+  // On Admin, Portal, and Login console routes, do not render marketing website footer
+  if (
+    pathname &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/portal") ||
+      pathname === "/login")
+  ) {
     return null;
   }
   const scrollToTop = () => {
@@ -223,7 +228,7 @@ export default function Footer() {
               Terms & Conditions
             </Link>
             <Link
-              href="/admin/login"
+              href="/login"
               className="px-3.5 py-1.5 text-xs font-black text-white bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] hover:opacity-95 rounded-full transition-all shadow-xs flex items-center gap-1.5 hover:scale-105 active:scale-95"
             >
               <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

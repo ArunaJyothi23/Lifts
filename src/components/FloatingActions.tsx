@@ -23,8 +23,13 @@ export default function FloatingActions() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // On Admin and Portal console routes, do not render floating actions
-  if (pathname && (pathname.startsWith("/admin") || pathname.startsWith("/portal"))) {
+  // On Admin, Portal, and Login console routes, do not render floating actions
+  if (
+    pathname &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/portal") ||
+      pathname === "/login")
+  ) {
     return null;
   }
 

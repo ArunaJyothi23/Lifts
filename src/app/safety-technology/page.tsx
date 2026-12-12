@@ -7,8 +7,14 @@ import { SAFETY_FEATURES_DATA, COMPANY_INFO } from "@/data/siteData";
 import SiteSurveyModal from "@/components/SiteSurveyModal";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function SafetyTechnologyPage() {
+  const cms = usePageCms("/safety-technology", {
+    badgeText: "IS 14665 & NBC 2016 Compliant Systems",
+    heroSubtitle:
+      "Elevator safety is not an optional accessory. At Vision Lifts & Solutions, every system installed across Telangana incorporates multi-layered mechanical fail-safes, real-time electronic diagnostics, and automatic battery rescue systems.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [activeTab, setActiveTab] = useState<"standards" | "inspection">("standards");
@@ -93,12 +99,18 @@ export default function SafetyTechnologyPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#863078] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887]"></span>
                 </span>
-                <span>IS 14665 & NBC 2016 Compliant Systems</span>
+                <span>{cms.badgeText || "IS 14665 & NBC 2016 Compliant Systems"}</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[50px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                Safety systems built for{" "}
-                <span className="text-shimmer-brand font-black">peace of mind.</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    Safety systems built for{" "}
+                    <span className="text-shimmer-brand font-black">peace of mind.</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter text loading */}
@@ -118,7 +130,8 @@ export default function SafetyTechnologyPage() {
               </div>
 
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                Elevator safety is not an optional accessory. At Vision Lifts & Solutions, every system installed across Telangana incorporates multi-layered mechanical fail-safes, real-time electronic diagnostics, and automatic battery rescue systems.
+                {cms.heroSubtitle ||
+                  "Elevator safety is not an optional accessory. At Vision Lifts & Solutions, every system installed across Telangana incorporates multi-layered mechanical fail-safes, real-time electronic diagnostics, and automatic battery rescue systems."}
               </p>
 
               {/* Action Buttons */}

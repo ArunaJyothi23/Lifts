@@ -5,8 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { B2B_COMPONENTS, COMPANY_INFO } from "@/data/siteData";
 import ScrollReveal from "@/components/ScrollReveal";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function ProductionHubPage() {
+  const cms = usePageCms("/production-hub", {
+    badgeText: "Parts, Components & Raw Materials",
+    heroSubtitle:
+      "A steady pipeline for elevator engineering companies, installation teams, fabrication workshops and civil partners seeking certified parts and raw materials. Manufactured, stocked, and tested in our Karimnagar Hub—powering our own turnkey installations and supplying contractors across South India.",
+  });
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [b2bEnquiry, setB2bEnquiry] = useState({
     companyName: "",
@@ -72,18 +78,25 @@ export default function ProductionHubPage() {
             <div className="lg:col-span-7 space-y-4 sm:space-y-5 animate-fade-in-up">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-black uppercase tracking-wider text-purple-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Parts, Components & Raw Materials</span>
+                <span>{cms.badgeText || "Parts, Components & Raw Materials"}</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[52px] font-black tracking-tight text-white leading-[1.12]">
-                The details behind <br />
-                <span className="bg-gradient-to-r from-purple-200 via-rose-200 to-amber-200 bg-clip-text text-transparent">
-                  every lift start here.
-                </span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    The details behind <br />
+                    <span className="bg-gradient-to-r from-purple-200 via-rose-200 to-amber-200 bg-clip-text text-transparent">
+                      every lift start here.
+                    </span>
+                  </>
+                )}
               </h1>
 
               <p className="text-purple-100/85 text-sm sm:text-base lg:text-lg leading-relaxed max-w-2xl font-normal">
-                A steady pipeline for elevator engineering companies, installation teams, fabrication workshops and civil partners seeking certified parts and raw materials. Manufactured, stocked, and tested in our Karimnagar Hub—powering our own turnkey installations and supplying contractors across South India.
+                {cms.heroSubtitle ||
+                  "A steady pipeline for elevator engineering companies, installation teams, fabrication workshops and civil partners seeking certified parts and raw materials. Manufactured, stocked, and tested in our Karimnagar Hub—powering our own turnkey installations and supplying contractors across South India."}
               </p>
 
               {/* Action Buttons */}

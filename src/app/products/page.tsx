@@ -8,8 +8,14 @@ import SiteSurveyModal from "@/components/SiteSurveyModal";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function ProductsPage() {
+  const cms = usePageCms("/products", {
+    badgeText: "Complete Elevator Catalog & Technical Specs",
+    heroSubtitle:
+      "Explore our full portfolio of residential, commercial, hospital, freight, and panoramic capsule elevators with verified engineering specifications, civil shaft dimensions, and designer cabin finishes.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [catalog, setCatalog] = useState(PRODUCTS_CATALOG);
@@ -175,13 +181,19 @@ export default function ProductsPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#863078] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887]"></span>
                 </span>
-                <span>Complete Elevator Catalog & Technical Specs</span>
+                <span>{cms.badgeText || "Complete Elevator Catalog & Technical Specs"}</span>
               </div>
 
               {/* Main Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[50px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                Engineered elevators &{" "}
-                <span className="text-shimmer-brand font-black">premium cabins.</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    Engineered elevators &amp;{" "}
+                    <span className="text-shimmer-brand font-black">premium cabins.</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter text loading */}
@@ -202,7 +214,8 @@ export default function ProductsPage() {
 
               {/* Executive Subtitle */}
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                Explore our full portfolio of residential, commercial, hospital, freight, and panoramic capsule elevators with verified engineering specifications, civil shaft dimensions, and designer cabin finishes.
+                {cms.heroSubtitle ||
+                  "Explore our full portfolio of residential, commercial, hospital, freight, and panoramic capsule elevators with verified engineering specifications, civil shaft dimensions, and designer cabin finishes."}
               </p>
 
               {/* Action Buttons Cluster (Guaranteed High-Contrast White Text) */}

@@ -15,8 +15,15 @@ import TypewriterText from "@/components/TypewriterText";
 import AnimatedCounter from "@/components/AnimatedCounter";
 import Marquee from "@/components/Marquee";
 import ScrollReveal from "@/components/ScrollReveal";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function HomePage() {
+  const cms = usePageCms("/", {
+    badgeText: "Operating Since 2012 · Telangana, India",
+    heroSubtitle:
+      "Reliable elevator solutions engineered for homes, commercial buildings, hospitals and industrial applications. Designed for safety, built for performance, and supported for the long run.",
+    primaryCtaLabel: "Book a Free Site Survey",
+  });
   const [surveyModalOpen, setSurveyModalOpen] = useState(false);
   const [selectedBuildingType, setSelectedBuildingType] = useState<string>("villa");
 
@@ -192,7 +199,7 @@ export default function HomePage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#863078] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887]"></span>
                 </span>
-                <span>Operating Since 2014 · Telangana, India</span>
+                <span>{cms.badgeText || "Operating Since 2012 · Telangana, India"}</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] xl:text-[48px] font-black tracking-tight text-slate-900 leading-[1.08]">
@@ -223,7 +230,8 @@ export default function HomePage() {
               </div>
 
               <p className="text-sm sm:text-[15px] xl:text-base text-slate-600 max-w-xl leading-relaxed font-normal">
-                Reliable elevator solutions engineered for homes, commercial buildings, hospitals and industrial applications. Designed for safety, built for performance, and supported for the long run.
+                {cms.heroSubtitle ||
+                  "Reliable elevator solutions engineered for homes, commercial buildings, hospitals and industrial applications. Designed for safety, built for performance, and supported for the long run."}
               </p>
 
               {/* Sneha-style CTA Buttons */}
@@ -234,7 +242,9 @@ export default function HomePage() {
                   className="group px-7 xl:px-8 py-3.5 xl:py-4 rounded-full bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] hover:from-[#b8335d] hover:to-[#5044a3] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#863078]/30 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#863078]/40 active:translate-y-0 cursor-pointer flex items-center gap-2"
                   style={{ color: "#ffffff" }}
                 >
-                  <span style={{ color: "#ffffff" }}>Book a Free Site Survey</span>
+                  <span style={{ color: "#ffffff" }}>
+                    {cms.primaryCtaLabel || "Book a Free Site Survey"}
+                  </span>
                   <span className="group-hover:translate-x-1 transition-transform" style={{ color: "#ffffff" }}>→</span>
                 </button>
                 <Link

@@ -16,16 +16,17 @@ import {
   deleteProjectFromFirestore,
   seedInitialFirestoreData,
 } from "@/lib/firestoreService";
+import SeoAiStudio from "@/components/admin/SeoAiStudio";
+import WebsitePagesCms, { DEFAULT_WEBSITE_PAGES } from "@/components/admin/WebsitePagesCms";
+import { ConfirmDialog, NoticeDialog } from "@/components/admin/AdminDialogs";
 
 type AdminSection =
   | "dashboard"
+  | "pages"
   | "products"
   | "services"
   | "projects"
-  | "jobs"
-  | "applications"
   | "leads"
-  | "enquiries"
   | "seo"
   | "settings";
 
@@ -646,6 +647,18 @@ export default function AdminDashboardPage() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [adminUser, setAdminUser] = useState("admin@visionlifts.com");
 
+  // Super Admin Dialog States (Sign Out & Delete Confirmation + OK Notice)
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  } | null>(null);
+  const [noticeDialog, setNoticeDialog] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
+
   // Strict Firebase Authentication Listener & Session Check
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -653,7 +666,7 @@ export default function AdminDashboardPage() {
         const unsubscribe = onAuthStateChanged(auth, (user) => {
           if (!user) {
             localStorage.removeItem("vl_admin_session");
-            router.push("/admin/login");
+            router.push("/login");
           } else {
             setAdminUser(user.email || "admin@visionlifts.com");
             setSessionChecked(true);
@@ -663,7 +676,7 @@ export default function AdminDashboardPage() {
       } else {
         const stored = localStorage.getItem("vl_admin_session");
         if (!stored) {
-          router.push("/admin/login");
+          router.push("/login");
           return;
         }
         try {
@@ -794,8 +807,8 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleSaveSeo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveSeo = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSeoSaving(true);
     try {
       const res = await fetch("/api/admin/seo", {
@@ -805,7 +818,10 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (data && data.success) {
-        showToast(`SEO settings for ${seoForm.slug} updated and live on production!`);
+        setNoticeDialog({
+          title: "SEO & AI Metadata Published",
+          message: `SEO settings for "${seoForm.slug}" have been synced and published live.`,
+        });
         fetchSeoPages();
       }
     } catch (err) {
@@ -814,6 +830,34 @@ export default function AdminDashboardPage() {
     } finally {
       setSeoSaving(false);
     }
+  };
+
+  const handleAddSeoPage = (newPage: SeoPageConfig) => {
+    setSeoPages((prev) => [...prev, newPage]);
+    setSelectedSeoSlug(newPage.slug);
+    setSeoForm(newPage);
+  };
+
+  const requestDeleteSeoPage = (slug: string, name: string) => {
+    setDeleteConfirm({
+      title: `Delete SEO Route "${name}"?`,
+      message: `Are you sure you want to remove "${slug}" from the SEO Studio? This action cannot be undone.`,
+      onConfirm: () => {
+        setSeoPages((prev) => {
+          const remaining = prev.filter((p) => p.slug !== slug);
+          if (remaining.length > 0) {
+            setSelectedSeoSlug(remaining[0].slug);
+            setSeoForm(remaining[0]);
+          }
+          return remaining;
+        });
+        setDeleteConfirm(null);
+        setNoticeDialog({
+          title: "Deleted Successfully",
+          message: `SEO route "${name}" (${slug}) has been removed.`,
+        });
+      },
+    });
   };
 
   // Product Actions (Synced to LocalStorage & Firestore for Instant Live Reflection)
@@ -836,17 +880,26 @@ export default function AdminDashboardPage() {
   };
 
   const deleteProduct = (id: string) => {
-    if (confirm("Are you sure you want to delete this elevator product?")) {
-      setProducts((prev) => {
-        const updated = prev.filter((p) => p.id !== id);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("vl_cms_products", JSON.stringify(updated));
-        }
-        return updated;
-      });
-      deleteProductFromFirestore(id);
-      showToast("Product deleted from live CMS.");
-    }
+    const target = products.find((p) => p.id === id);
+    setDeleteConfirm({
+      title: `Delete "${target?.name || "Product"}"?`,
+      message: "Are you sure you want to permanently delete this elevator product from the live catalog?",
+      onConfirm: () => {
+        setProducts((prev) => {
+          const updated = prev.filter((p) => p.id !== id);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("vl_cms_products", JSON.stringify(updated));
+          }
+          return updated;
+        });
+        deleteProductFromFirestore(id);
+        setDeleteConfirm(null);
+        setNoticeDialog({
+          title: "Deleted Successfully",
+          message: `"${target?.name || "Product"}" has been removed from the live CMS.`,
+        });
+      },
+    });
   };
 
   const handleSaveProduct = (e: React.FormEvent) => {
@@ -902,16 +955,25 @@ export default function AdminDashboardPage() {
   };
 
   const deleteService = (id: string) => {
-    if (confirm("Are you sure you want to delete this service?")) {
-      setServices((prev) => {
-        const updated = prev.filter((s) => s.id !== id);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("vl_cms_services", JSON.stringify(updated));
-        }
-        return updated;
-      });
-      showToast("Service deleted from CMS.");
-    }
+    const target = services.find((s) => s.id === id);
+    setDeleteConfirm({
+      title: `Delete "${target?.name || "Service"}"?`,
+      message: "Are you sure you want to remove this service package from the CMS?",
+      onConfirm: () => {
+        setServices((prev) => {
+          const updated = prev.filter((s) => s.id !== id);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("vl_cms_services", JSON.stringify(updated));
+          }
+          return updated;
+        });
+        setDeleteConfirm(null);
+        setNoticeDialog({
+          title: "Deleted Successfully",
+          message: `"${target?.name || "Service"}" has been deleted from the CMS.`,
+        });
+      },
+    });
   };
 
   const handleSaveService = (e: React.FormEvent) => {
@@ -961,7 +1023,7 @@ export default function AdminDashboardPage() {
     if (typeof window !== "undefined") {
       localStorage.removeItem("vl_admin_session");
     }
-    router.push("/admin/login");
+    router.push("/login");
   };
 
   const handleSaveSettings = (e: React.FormEvent) => {
@@ -997,11 +1059,21 @@ export default function AdminDashboardPage() {
     });
   }, [services, searchQuery, serviceCategoryFilter]);
 
-  // Sidebar navigation items
+  // Sidebar navigation items (strictly aligned with live website pages & real leads)
   const navItems = [
     {
+      key: "pages",
+      label: "All Website Pages",
+      icon: (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+        </svg>
+      ),
+      badge: `${DEFAULT_WEBSITE_PAGES.length}`,
+    },
+    {
       key: "products",
-      label: "Products",
+      label: "Products & Series",
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -1011,7 +1083,7 @@ export default function AdminDashboardPage() {
     },
     {
       key: "services",
-      label: "Services",
+      label: "Services & AMC",
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -1031,26 +1103,6 @@ export default function AdminDashboardPage() {
       badge: `${projects.length}`,
     },
     {
-      key: "jobs",
-      label: "Job Postings",
-      icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
-      ),
-      badge: `${jobs.length}`,
-    },
-    {
-      key: "applications",
-      label: "Applications",
-      icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      ),
-      badge: "Candidates",
-    },
-    {
       key: "leads",
       label: "Leads & Surveys",
       icon: (
@@ -1058,27 +1110,17 @@ export default function AdminDashboardPage() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
       ),
-      badge: "Leads",
-    },
-    {
-      key: "enquiries",
-      label: "Enquiries",
-      icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-        </svg>
-      ),
-      badge: `${enquiries.filter((e) => e.status === "Unread").length} New`,
+      badge: `${leads.length > 0 ? leads.length : "Live"}`,
     },
     {
       key: "seo",
-      label: "SEO & Meta Engine",
+      label: "SEO & AI Search",
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
       ),
-      badge: "Engine",
+      badge: "GEO",
     },
     {
       key: "settings",
@@ -1133,16 +1175,17 @@ export default function AdminDashboardPage() {
       {/* =========================================================================
           1. SLEEK, FIXED DESKTOP SIDEBAR (ZERO NATIVE SCROLLBAR OVERFLOW)
           ========================================================================= */}
-      <aside className="hidden md:flex flex-col justify-between w-64 shrink-0 bg-white border-r border-slate-200 h-screen z-30 select-none">
+      <aside className="hidden md:flex flex-col justify-between w-72 shrink-0 bg-white border-r border-slate-200 h-screen z-30 select-none">
 
         {/* Pinned Logo (Centered in Sidebar Header) */}
-        <div className="py-4 px-3 border-b border-slate-100 flex items-center justify-center shrink-0 w-full bg-white">
+        <div className="py-4 px-4 border-b border-slate-100 flex items-center justify-center shrink-0 w-full bg-white">
           <Link href="/" className="flex items-center justify-center w-full group" title="Vision Lifts Admin - Go to Website">
             <div className="relative h-11 w-48 transition-transform group-hover:scale-105">
               <Image
                 src="/images/vision-lifts-logo.png"
                 alt="Vision Lifts Admin"
                 fill
+                sizes="192px"
                 className="object-contain object-center"
                 priority
               />
@@ -1151,16 +1194,16 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Scrollable Nav Area (Scrollbar hidden) */}
-        <div className="p-3 space-y-5 flex-1 overflow-y-auto scrollbar-none">
+        <div className="p-3.5 space-y-6 flex-1 overflow-y-auto scrollbar-none">
           {/* Section: OVERVIEW */}
           <div>
-            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
               OVERVIEW
             </div>
             <button
               type="button"
               onClick={() => setActiveTab("dashboard")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${activeTab === "dashboard"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer ${activeTab === "dashboard"
                   ? "bg-purple-50/80 text-[#423887] shadow-2xs font-bold border-l-2 border-[#863078]"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
                 }`}
@@ -1174,10 +1217,10 @@ export default function AdminDashboardPage() {
 
           {/* Section: WEBSITE MANAGEMENT */}
           <div>
-            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
               WEBSITE MANAGEMENT
             </div>
-            <nav className="space-y-0.5">
+            <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const isActive = activeTab === item.key;
                 return (
@@ -1185,17 +1228,17 @@ export default function AdminDashboardPage() {
                     key={item.key}
                     type="button"
                     onClick={() => setActiveTab(item.key as AdminSection)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${isActive
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer ${isActive
                         ? "bg-purple-50/80 text-[#423887] font-bold shadow-2xs border-l-2 border-[#863078]"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
                       }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span className={isActive ? "text-[#863078]" : "text-slate-400"}>{item.icon}</span>
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge && (
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${isActive ? "bg-white text-[#423887] border-purple-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border shrink-0 ${isActive ? "bg-white text-[#423887] border-purple-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>
                         {item.badge}
                       </span>
                     )}
@@ -1207,7 +1250,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Pinned Bottom Footer (Never scrolls away) */}
-        <div className="p-3 border-t border-slate-100 space-y-2 shrink-0 bg-slate-50/50">
+        <div className="p-3.5 border-t border-slate-100 space-y-2.5 shrink-0 bg-slate-50/50">
           <Link
             href="/"
             target="_blank"
@@ -1220,27 +1263,27 @@ export default function AdminDashboardPage() {
           </Link>
 
           <div className="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#a22b51] via-[#863078] to-[#423887] text-white flex items-center justify-center text-[11px] font-black shrink-0 shadow-2xs">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#a22b51] via-[#863078] to-[#423887] text-white flex items-center justify-center text-[11px] font-black shrink-0 shadow-2xs">
                 AD
               </div>
-              <div className="leading-tight truncate max-w-[115px]">
+              <div className="leading-tight flex-1 min-w-0">
                 <div className="text-xs font-bold text-slate-900 truncate" title={adminUser}>
                   {adminUser}
                 </div>
                 <div className="text-[9px] font-bold tracking-wider uppercase flex items-center gap-1 mt-0.5">
-                  <span className={`w-1.5 h-1.5 rounded-full ${isFirebaseConfigured ? "bg-emerald-500 animate-pulse" : "bg-emerald-500"}`}></span>
-                  <span className={isFirebaseConfigured ? "text-emerald-600 font-extrabold" : "text-slate-500"}>
-                    {isFirebaseConfigured ? "FIREBASE CLOUD" : "ADMINISTRATOR"}
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isFirebaseConfigured ? "bg-emerald-500 animate-pulse" : "bg-emerald-500"}`}></span>
+                  <span className={`truncate ${isFirebaseConfigured ? "text-emerald-600 font-extrabold" : "text-slate-500"}`}>
+                    {isFirebaseConfigured ? "SUPER ADMIN · CLOUD" : "SUPER ADMIN"}
                   </span>
                 </div>
               </div>
             </div>
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => setSignOutConfirmOpen(true)}
               title="Sign out of Admin Console"
-              className="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer border border-slate-200 hover:border-rose-200 flex items-center gap-1.5 shadow-2xs active:scale-95 shrink-0"
+              className="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer border border-slate-200 hover:border-rose-200 flex items-center gap-1 shadow-2xs active:scale-95 shrink-0"
             >
               <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -1253,7 +1296,7 @@ export default function AdminDashboardPage() {
 
       {/* Mobile Drawer (Only on small screens < md) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white md:hidden transition-transform duration-200 shadow-2xl flex flex-col justify-between overflow-y-auto ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 w-[84vw] max-w-[300px] bg-white md:hidden transition-transform duration-200 shadow-2xl flex flex-col justify-between overflow-y-auto ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         <div className="py-4 px-4 border-b border-slate-100 flex items-center justify-between bg-white">
@@ -1263,6 +1306,7 @@ export default function AdminDashboardPage() {
                 src="/images/vision-lifts-logo.png"
                 alt="Vision Lifts Admin"
                 fill
+                sizes="176px"
                 className="object-contain object-center"
               />
             </div>
@@ -1276,14 +1320,14 @@ export default function AdminDashboardPage() {
           </button>
         </div>
 
-        <div className="p-3 space-y-3 flex-1">
+        <div className="p-3.5 space-y-3 flex-1">
           <button
             type="button"
             onClick={() => {
               setActiveTab("dashboard");
               setMobileSidebarOpen(false);
             }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold ${activeTab === "dashboard" ? "bg-purple-50 text-[#423887] border-l-2 border-[#863078]" : "text-slate-600 hover:bg-slate-50"}`}
+            className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold ${activeTab === "dashboard" ? "bg-purple-50 text-[#423887] border-l-2 border-[#863078]" : "text-slate-600 hover:bg-slate-50"}`}
           >
             <svg className="w-4 h-4 shrink-0 text-[#863078]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
@@ -1291,7 +1335,7 @@ export default function AdminDashboardPage() {
             <span>Dashboard Overview</span>
           </button>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {navItems.map((item) => (
               <button
                 key={item.key}
@@ -1300,15 +1344,15 @@ export default function AdminDashboardPage() {
                   setActiveTab(item.key as AdminSection);
                   setMobileSidebarOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs ${activeTab === item.key ? "bg-purple-50 text-[#423887] font-bold border-l-2 border-[#863078]" : "text-slate-600"
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs ${activeTab === item.key ? "bg-purple-50 text-[#423887] font-bold border-l-2 border-[#863078]" : "text-slate-600"
                   }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <span className={activeTab === item.key ? "text-[#863078]" : "text-slate-400"}>{item.icon}</span>
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">
                     {item.badge}
                   </span>
                 )}
@@ -1318,25 +1362,25 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Mobile Drawer Bottom User Info & Sign Out */}
-        <div className="p-3 border-t border-slate-100 space-y-2 bg-slate-50">
+        <div className="p-3.5 border-t border-slate-100 space-y-2.5 bg-slate-50">
           <Link
             href="/"
             target="_blank"
-            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl"
           >
             <span>View Live Website</span>
             <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
           </Link>
-          <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200">
-            <div className="text-xs font-bold text-slate-800 truncate max-w-[130px]">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-bold text-slate-800 truncate flex-1 min-w-0" title={adminUser}>
               {adminUser}
             </div>
             <button
               type="button"
-              onClick={handleSignOut}
-              className="px-2 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 rounded-lg hover:bg-rose-100 transition-colors"
+              onClick={() => setSignOutConfirmOpen(true)}
+              className="px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 rounded-lg hover:bg-rose-100 transition-colors cursor-pointer shrink-0"
             >
               Sign Out
             </button>
@@ -1350,7 +1394,7 @@ export default function AdminDashboardPage() {
       <div className="flex-1 min-w-0 h-screen overflow-y-auto flex flex-col bg-[#f8fafc]">
 
         {/* Top Operational Utility Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1361,7 +1405,13 @@ export default function AdminDashboardPage() {
             </button>
             <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
               <span className="font-extrabold text-slate-900 capitalize text-sm">
-                {activeTab === "seo" ? "SEO & Meta Engine" : activeTab === "dashboard" ? "Dashboard Overview" : activeTab}
+                {activeTab === "seo"
+                  ? "SEO & AI Search (GEO) Studio"
+                  : activeTab === "pages"
+                  ? "All Website Pages CMS"
+                  : activeTab === "dashboard"
+                  ? "Dashboard Overview"
+                  : activeTab}
               </span>
             </div>
           </div>
@@ -1386,7 +1436,16 @@ export default function AdminDashboardPage() {
         </header>
 
         {/* Dynamic Section Views */}
-        <main className="p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
+        <main className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
+
+          {/* =====================================================================
+              TAB 0: ALL WEBSITE PAGES CMS (All 20 Live Pages)
+              ===================================================================== */}
+          {activeTab === "pages" && (
+            <WebsitePagesCms
+              onShowNotice={(title, message) => setNoticeDialog({ title, message })}
+            />
+          )}
 
           {/* =====================================================================
               TAB 1: PRODUCTS MANAGEMENT (Full Product & B2B Catalog)
@@ -1658,41 +1717,31 @@ export default function AdminDashboardPage() {
                     Dashboard Overview
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                    Manage your dynamic services, elevator engineering products, enterprise case studies, and live recruitment pipeline in real-time.
+                    Manage all live website pages, elevator products, AMC services, projects, customer leads, and Technical SEO / AI Search in real-time.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setActiveTab("products")}
+                    onClick={() => setActiveTab("pages")}
                     className="flex items-center gap-1.5 px-3.5 py-2 bg-[#423887] hover:bg-[#352c6f] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span>All Products ({products.length})</span>
+                    <span>All Pages ({DEFAULT_WEBSITE_PAGES.length})</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("services")}
+                    onClick={() => setActiveTab("products")}
                     className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 hover:text-[#423887] border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
                   >
-                    <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span>All Services ({services.length})</span>
+                    <span>Products ({products.length})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("seo")}
                     className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] hover:opacity-95 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <span>SEO Suite</span>
+                    <span>SEO &amp; AI Studio</span>
                   </button>
                 </div>
               </div>
@@ -1715,11 +1764,11 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <div className="text-3xl font-black text-slate-900 tracking-tight">
-                      {leads.length > 0 ? leads.length : "24"}
+                      {leads.length}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
-                      <span>24 leads requiring follow-up</span>
+                      <span>Live survey &amp; quote enquiries</span>
                     </div>
                   </div>
                 </div>
@@ -1730,7 +1779,7 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      PRODUCTS & ASSETS
+                      PRODUCTS &amp; ASSETS
                     </span>
                     <div className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1744,18 +1793,18 @@ export default function AdminDashboardPage() {
                     </div>
                     <div className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
-                      <span>Active elevator series & parts</span>
+                      <span>Active elevator series &amp; parts</span>
                     </div>
                   </div>
                 </div>
 
                 <div
-                  onClick={() => setActiveTab("seo")}
+                  onClick={() => setActiveTab("pages")}
                   className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-all cursor-pointer group"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      DYNAMIC ROUTES
+                      LIVE WEBSITE PAGES
                     </span>
                     <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1765,7 +1814,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <div className="text-3xl font-black text-slate-900 tracking-tight">
-                      27
+                      {DEFAULT_WEBSITE_PAGES.length}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -1915,149 +1964,28 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (confirm("Delete this project?")) {
-                            setProjects(projects.filter((p) => p.id !== proj.id));
-                            deleteProjectFromFirestore(proj.id);
-                            showToast("Project deleted.");
-                          }
+                          setDeleteConfirm({
+                            title: `Delete Project "${proj.title}"?`,
+                            message: "Are you sure you want to permanently remove this project case study?",
+                            onConfirm: () => {
+                              setProjects((prev) => prev.filter((p) => p.id !== proj.id));
+                              deleteProjectFromFirestore(proj.id);
+                              setDeleteConfirm(null);
+                              setNoticeDialog({
+                                title: "Deleted Successfully",
+                                message: `Project "${proj.title}" has been deleted.`,
+                              });
+                            },
+                          });
                         }}
-                        className="text-slate-400 hover:text-red-600"
+                        className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        title="Delete project"
                       >
                         🗑️
                       </button>
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* =====================================================================
-              TAB 5: JOB POSTINGS (Careers)
-              ===================================================================== */}
-          {activeTab === "jobs" && (
-            <div className="space-y-6 animate-fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Careers & Job Postings
-                  </h1>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                    Manage open technical vacancies, installation engineering roles, and technician hiring.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsAddJobOpen(true)}
-                  className="px-4 py-2 bg-[#423887] hover:bg-[#863078] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-                >
-                  + Post a Job
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {jobs.map((job) => (
-                  <div
-                    key={job.id}
-                    className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1 max-w-xl">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-sm text-slate-900">{job.title}</h3>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700">
-                          {job.type}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {job.department} · {job.location} · {job.experience} experience
-                      </div>
-                      <p className="text-xs text-slate-600 pt-1 leading-relaxed">{job.description}</p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditingJob({ ...job })}
-                        className="px-3 py-1.5 bg-[#f0f4ff] text-[#423887] rounded-xl text-xs font-bold"
-                      >
-                        ✏️ Edit Job
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (confirm("Delete this vacancy?")) {
-                            setJobs(jobs.filter((j) => j.id !== job.id));
-                            showToast("Job posting removed.");
-                          }
-                        }}
-                        className="p-1.5 text-slate-400 hover:text-red-600"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* =====================================================================
-              TAB 6: CANDIDATE APPLICATIONS
-              ===================================================================== */}
-          {activeTab === "applications" && (
-            <div className="space-y-6 animate-fade-in">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Candidate Applications
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Review applicant profiles, change hiring stages, and interview engineers who applied via Careers.
-                </p>
-              </div>
-
-              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      <th className="pb-3 pl-2">Applicant</th>
-                      <th className="pb-3">Position Applied</th>
-                      <th className="pb-3">Experience</th>
-                      <th className="pb-3">Contact</th>
-                      <th className="pb-3">Date</th>
-                      <th className="pb-3 text-right pr-2">Hiring Stage</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {candidates.map((cand) => (
-                      <tr key={cand.id} className="hover:bg-slate-50/70">
-                        <td className="py-3.5 pl-2 font-bold text-slate-900">{cand.name}</td>
-                        <td className="py-3.5 font-semibold text-[#423887]">{cand.role}</td>
-                        <td className="py-3.5 text-slate-600">{cand.experience}</td>
-                        <td className="py-3.5">
-                          <div className="text-slate-800 font-medium">{cand.phone}</div>
-                          <div className="text-[11px] text-slate-400">{cand.email}</div>
-                        </td>
-                        <td className="py-3.5 text-slate-400">{cand.date}</td>
-                        <td className="py-3.5 text-right pr-2">
-                          <select
-                            value={cand.status}
-                            onChange={(e) => {
-                              setCandidates(candidates.map((c) => (c.id === cand.id ? { ...c, status: e.target.value as any } : c)));
-                              showToast("Candidate status updated.");
-                            }}
-                            className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer"
-                          >
-                            <option value="New">New</option>
-                            <option value="Reviewing">Reviewing</option>
-                            <option value="Shortlisted">Shortlisted</option>
-                            <option value="Hired">Hired</option>
-                            <option value="Rejected">Rejected</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
               </div>
             </div>
           )}
@@ -2139,340 +2067,21 @@ export default function AdminDashboardPage() {
           )}
 
           {/* =====================================================================
-              TAB 8: ENQUIRIES (Inbound Direct Messages)
-              ===================================================================== */}
-          {activeTab === "enquiries" && (
-            <div className="space-y-6 animate-fade-in">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Inbound Customer Enquiries
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Messages received through the Contact Us page and Telangana District helpline.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {enquiries.map((enq) => (
-                  <div
-                    key={enq.id}
-                    className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-3"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-xs text-[#863078]">{enq.id}</span>
-                        <h3 className="font-bold text-sm text-slate-900">{enq.name}</h3>
-                        <span className="text-xs text-slate-400">• {enq.date}</span>
-                      </div>
-                      <select
-                        value={enq.status}
-                        onChange={(e) => {
-                          setEnquiries(enquiries.map((item) => (item.id === enq.id ? { ...item, status: e.target.value as any } : item)));
-                          showToast("Enquiry status updated.");
-                        }}
-                        className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer"
-                      >
-                        <option value="Unread">Unread</option>
-                        <option value="Replied">Replied</option>
-                        <option value="Archived">Archived</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs">
-                      <div className="font-bold text-slate-800">{enq.subject}</div>
-                      <p className="text-slate-600 leading-relaxed">{enq.message}</p>
-                    </div>
-
-                    <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                      <span>📞 {enq.phone}</span>
-                      <span>✉️ {enq.email}</span>
-                      <a
-                        href={`mailto:${enq.email}?subject=Re: ${encodeURIComponent(enq.subject)}`}
-                        className="ml-auto px-3.5 py-1.5 bg-[#423887] text-white rounded-xl text-xs font-bold hover:bg-[#863078] transition-colors"
-                      >
-                        Reply Directly →
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* =====================================================================
-              TAB 9: COMPLETE SEO & META MANAGEMENT SUITE (All 13 Routes)
+              TAB 9: COMPLETE SEO & AI SEARCH (GEO) STUDIO
               ===================================================================== */}
           {activeTab === "seo" && (
-            <div className="space-y-6 animate-fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-                    ● Real-Time SEO & OpenGraph Engine
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Search Engine Optimization (SEO)
-                  </h1>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                    Live Google Search SERP simulator, meta title & description character counters, Schema.org JSON-LD structured data, and OpenGraph social cards for every route.
-                  </p>
-                </div>
-              </div>
-
-              {/* Route Selector Horizontal Pills */}
-              <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">
-                  Select Page to Optimize:
-                </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  {seoPages.map((page) => (
-                    <button
-                      key={page.slug}
-                      type="button"
-                      onClick={() => handleSelectSeoPage(page.slug)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedSeoSlug === page.slug
-                          ? "bg-[#423887] text-white shadow-xs"
-                          : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
-                        }`}
-                    >
-                      {page.slug === "/" ? "Home (/)" : page.slug}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Two Column Grid: Google SERP Preview (Left) + SEO Form (Right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-                {/* Left Column: Live Google SERP Simulator (5 Cols) */}
-                <div className="lg:col-span-5 space-y-5">
-                  <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                      <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        <span>🔍</span>
-                        <span>Google Search SERP Simulator</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                        Google Desktop Preview
-                      </span>
-                    </div>
-
-                    {/* SERP Search Result Card */}
-                    <div className="p-4 rounded-xl bg-white border border-slate-200 font-sans shadow-2xs space-y-1">
-                      <div className="flex items-center gap-2 text-xs text-[#202124]">
-                        <div className="w-4 h-4 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-[#423887]">
-                          V
-                        </div>
-                        <div className="text-[12px] text-[#202124] leading-none">
-                          <span className="font-medium">visionlifts.com</span>
-                          <span className="text-[#5f6368]"> › {seoForm.slug === "/" ? "" : (seoForm.slug || "").replace("/", "")}</span>
-                        </div>
-                      </div>
-
-                      <h3 className="text-base sm:text-lg text-[#1a0dab] font-medium hover:underline cursor-pointer leading-snug line-clamp-2 pt-0.5">
-                        {seoForm.title || "Vision Lifts & Solutions | Elevator Manufacturer"}
-                      </h3>
-
-                      <p className="text-xs text-[#4d5156] leading-relaxed line-clamp-3 pt-0.5">
-                        {seoForm.description || "Thoughtfully engineered elevator solutions for homes, commercial towers, healthcare clinics, and industry across Telangana."}
-                      </p>
-                    </div>
-
-                    {/* Social Share Card Preview */}
-                    <div className="pt-2 border-t border-slate-100">
-                      <span className="text-[11px] font-bold text-slate-500 block mb-2">
-                        Social Share Card (Facebook / LinkedIn / Twitter)
-                      </span>
-                      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 text-xs">
-                        <div className="relative h-28 w-full bg-slate-200">
-                          {seoForm.ogImage && (
-                            <Image
-                              src={seoForm.ogImage}
-                              alt="Social preview"
-                              fill
-                              className="object-cover"
-                            />
-                          )}
-                        </div>
-                        <div className="p-3 bg-white space-y-0.5">
-                          <div className="text-[10px] uppercase font-bold text-slate-400">VISIONLIFTS.COM</div>
-                          <div className="font-bold text-slate-900 truncate">{seoForm.title}</div>
-                          <div className="text-[11px] text-slate-500 line-clamp-2">{seoForm.description}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Schema.org Structured Data */}
-                  <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-2 text-xs">
-                    <span className="font-bold text-slate-900">Schema.org Structured Data (JSON-LD)</span>
-                    <pre className="p-3.5 bg-slate-900 text-purple-300 rounded-xl overflow-x-auto text-[10px] font-mono leading-relaxed">
-                      {`{
-  "@context": "https://schema.org",
-  "@type": "${seoForm.schemaType || "LocalBusiness"}",
-  "name": "Vision Lifts & Solutions",
-  "url": "${seoForm.canonical || "https://visionlifts.com"}",
-  "telephone": "+91 9700 123 878",
-  "areaServed": "Telangana State, India"
-}`}
-                    </pre>
-                  </div>
-                </div>
-
-                {/* Right Column: SEO Form Editor (7 Cols) */}
-                <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
-                  <form onSubmit={handleSaveSeo} className="space-y-4 text-xs">
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">
-                        Editing SEO for: <span className="text-[#863078]">{seoForm.slug}</span>
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Changes are saved directly to the CMS backend and update production meta tags.
-                      </p>
-                    </div>
-
-                    {/* Meta Title */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                          Meta Title Tag <span className="text-red-500">*</span>
-                        </label>
-                        <span
-                          className={`text-[10px] font-mono font-bold ${(seoForm.title?.length || 0) > 60 ? "text-amber-600" : "text-emerald-600"
-                            }`}
-                        >
-                          {seoForm.title?.length || 0} / 60 characters
-                        </span>
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        value={seoForm.title || ""}
-                        onChange={(e) => setSeoForm({ ...seoForm, title: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#863078]/30 font-medium text-slate-800"
-                        placeholder="Page title displayed on Google Search"
-                      />
-                    </div>
-
-                    {/* Meta Description */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                          Meta Description Tag <span className="text-red-500">*</span>
-                        </label>
-                        <span
-                          className={`text-[10px] font-mono font-bold ${(seoForm.description?.length || 0) > 160 ? "text-amber-600" : "text-emerald-600"
-                            }`}
-                        >
-                          {seoForm.description?.length || 0} / 160 characters
-                        </span>
-                      </div>
-                      <textarea
-                        rows={3}
-                        required
-                        value={seoForm.description || ""}
-                        onChange={(e) => setSeoForm({ ...seoForm, description: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#863078]/30 font-medium text-slate-800 leading-relaxed"
-                        placeholder="Compelling snippet shown below search title on Google"
-                      />
-                    </div>
-
-                    {/* Target Keywords */}
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Focus Keywords (Comma-Separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={seoForm.keywords?.join(", ") || ""}
-                        onChange={(e) =>
-                          setSeoForm({
-                            ...seoForm,
-                            keywords: e.target.value.split(",").map((k) => k.trim()),
-                          })
-                        }
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#863078]/30 font-medium text-slate-800"
-                        placeholder="e.g. Elevator Company Telangana, Home Lifts Karimnagar, MRL Elevators"
-                      />
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {seoForm.keywords?.map((k, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-[#863078] border border-purple-100"
-                          >
-                            #{k}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Canonical URL & OG Image */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                          Canonical URL
-                        </label>
-                        <input
-                          type="url"
-                          value={seoForm.canonical || ""}
-                          onChange={(e) => setSeoForm({ ...seoForm, canonical: e.target.value })}
-                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#863078]/30 text-xs font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                          OpenGraph Image Path
-                        </label>
-                        <input
-                          type="text"
-                          value={seoForm.ogImage || ""}
-                          onChange={(e) => setSeoForm({ ...seoForm, ogImage: e.target.value })}
-                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#863078]/30 text-xs font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Indexing & Sitemap Toggles */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={seoForm.indexed !== false}
-                          onChange={(e) => setSeoForm({ ...seoForm, indexed: e.target.checked })}
-                          className="w-4 h-4 rounded text-[#423887] focus:ring-[#423887]"
-                        />
-                        <span className="font-semibold text-slate-800">
-                          Index on Google (index, follow)
-                        </span>
-                      </label>
-
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={seoForm.sitemap !== false}
-                          onChange={(e) => setSeoForm({ ...seoForm, sitemap: e.target.checked })}
-                          className="w-4 h-4 rounded text-[#423887] focus:ring-[#423887]"
-                        />
-                        <span className="font-semibold text-slate-800">
-                          Include in sitemap.xml
-                        </span>
-                      </label>
-                    </div>
-
-                    {/* Save Button */}
-                    <div className="pt-2">
-                      <button
-                        type="submit"
-                        disabled={seoSaving}
-                        className="w-full py-3.5 bg-gradient-to-r from-[#a22b51] via-[#863078] to-[#423887] hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md shadow-[#863078]/25 transition-all disabled:opacity-50 cursor-pointer"
-                      >
-                        {seoSaving ? "Saving SEO Meta Tags..." : "Save & Publish SEO Meta Tags →"}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-
-              </div>
-            </div>
+            <SeoAiStudio
+              seoPages={seoPages}
+              selectedSeoSlug={selectedSeoSlug}
+              seoForm={seoForm}
+              seoSaving={seoSaving}
+              onSelectSeoPage={handleSelectSeoPage}
+              onChangeSeoForm={(updated) => setSeoForm(updated)}
+              onSaveSeo={handleSaveSeo}
+              onAddSeoPage={handleAddSeoPage}
+              onRequestDeleteSeoPage={requestDeleteSeoPage}
+              onShowNotice={(title, message) => setNoticeDialog({ title, message })}
+            />
           )}
 
           {/* =====================================================================
@@ -3763,6 +3372,42 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Sign Out Confirmation Dialog */}
+      <ConfirmDialog
+        open={signOutConfirmOpen}
+        title="Sign Out of Super Admin?"
+        message="Are you sure you want to end your current session? Any unsaved changes will be lost."
+        confirmLabel="Yes, Sign Out"
+        cancelLabel="Stay Signed In"
+        tone="brand"
+        onConfirm={() => {
+          setSignOutConfirmOpen(false);
+          handleSignOut();
+        }}
+        onCancel={() => setSignOutConfirmOpen(false)}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={Boolean(deleteConfirm)}
+        title={deleteConfirm?.title || "Confirm Delete"}
+        message={deleteConfirm?.message || "Are you sure you want to delete this item?"}
+        confirmLabel="Yes, Delete"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={() => deleteConfirm?.onConfirm()}
+        onCancel={() => setDeleteConfirm(null)}
+      />
+
+      {/* Success / Deleted OK Notice Dialog */}
+      <NoticeDialog
+        open={Boolean(noticeDialog)}
+        title={noticeDialog?.title || "Done"}
+        message={noticeDialog?.message || ""}
+        buttonLabel="OK"
+        onClose={() => setNoticeDialog(null)}
+      />
 
     </div>
   );

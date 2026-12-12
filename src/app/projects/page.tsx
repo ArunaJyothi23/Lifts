@@ -8,8 +8,13 @@ import SiteSurveyModal from "@/components/SiteSurveyModal";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 export default function ProjectsPage() {
+  const cms = usePageCms("/projects", {
+    heroSubtitle:
+      "Explore our landmark installations across Karimnagar, Hyderabad, Warangal, and throughout Telangana—spanning luxury villas, corporate towers, hospitals, and heavy industrial facilities.",
+  });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [filter, setFilter] = useState<string>("All");
   const [projectsList, setProjectsList] = useState(PROJECTS_DATA);
@@ -77,8 +82,14 @@ export default function ProjectsPage() {
 
               {/* Main Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[50px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                Completed installation{" "}
-                <span className="text-shimmer-brand font-black">sites gallery.</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    Completed installation{" "}
+                    <span className="text-shimmer-brand font-black">sites gallery.</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter text loading */}
@@ -99,7 +110,8 @@ export default function ProjectsPage() {
 
               {/* Executive Subtitle */}
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                Explore our landmark installations across Karimnagar, Hyderabad, Warangal, and throughout Telangana—spanning luxury villas, corporate towers, hospitals, and heavy industrial facilities.
+                {cms.heroSubtitle ||
+                  "Explore our landmark installations across Karimnagar, Hyderabad, Warangal, and throughout Telangana—spanning luxury villas, corporate towers, hospitals, and heavy industrial facilities."}
               </p>
 
               {/* Action Buttons Cluster (Guaranteed High-Contrast White Text) */}

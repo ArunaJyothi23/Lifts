@@ -36,8 +36,13 @@ export default function Navbar() {
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pathname = usePathname();
 
-  // On Admin and Portal console routes, do not render marketing website header
-  if (pathname && (pathname.startsWith("/admin") || pathname.startsWith("/portal"))) {
+  // On Admin, Portal, and Login console routes, do not render marketing website header
+  if (
+    pathname &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/portal") ||
+      pathname === "/login")
+  ) {
     return null;
   }
 
@@ -1112,7 +1117,7 @@ export default function Navbar() {
               >
                 <span>About Us</span>
                 <span className="text-[10px] font-bold text-[#863078] bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-100 uppercase tracking-wider">
-                  Since 2014
+                  Since 2012
                 </span>
               </Link>
 

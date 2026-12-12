@@ -410,7 +410,7 @@ export const PRESENTATION_SECTIONS: PresentationSection[] = [
                 <strong>1. Hero Showcase:</strong> Instant value prop with free consultation CTA.
               </div>
               <div className="p-3 bg-white rounded-xl border border-slate-200">
-                <strong>2. Trust Strip:</strong> Operating Since 2014, 500+ lifts, 24/7 care.
+                <strong>2. Trust Strip:</strong> Operating Since 2012, 500+ lifts, 24/7 care.
               </div>
               <div className="p-3 bg-white rounded-xl border border-slate-200">
                 <strong>3. Solutions Matrix:</strong> Residential, commercial, hospital, industrial.

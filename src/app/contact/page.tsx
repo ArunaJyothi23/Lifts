@@ -3,10 +3,12 @@
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { COMPANY_INFO } from "@/data/siteData";
 import TypewriterText from "@/components/TypewriterText";
 import ScrollReveal from "@/components/ScrollReveal";
 import AnimatedCounter from "@/components/AnimatedCounter";
+import { usePageCms } from "@/lib/usePageCms";
 
 interface DistrictInfo {
   name: string;
@@ -54,6 +56,12 @@ const TELANGANA_DISTRICTS: DistrictInfo[] = [
 ];
 
 export default function ContactPage() {
+  const pathname = usePathname();
+  const cmsSlug = pathname === "/telangana-network" ? "/telangana-network" : "/contact";
+  const cms = usePageCms(cmsSlug, {
+    heroSubtitle:
+      "Have an upcoming construction project, need a free laser hoistway survey, or require urgent 24/7 elevator maintenance? Reach out directly to our central engineering command desk or certified field engineering team.",
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedZone, setSelectedZone] = useState<string>("All");
   const [formData, setFormData] = useState({
@@ -152,8 +160,14 @@ export default function ContactPage() {
 
               {/* Main Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[48px] font-black tracking-tight text-slate-900 leading-[1.14]">
-                Get in touch with our{" "}
-                <span className="text-shimmer-brand font-black">elevator engineers.</span>
+                {cms.heroTitle ? (
+                  cms.heroTitle
+                ) : (
+                  <>
+                    Get in touch with our{" "}
+                    <span className="text-shimmer-brand font-black">elevator engineers.</span>
+                  </>
+                )}
               </h1>
 
               {/* Dynamic Typewriter Text Loading */}
@@ -177,7 +191,8 @@ export default function ContactPage() {
 
               {/* Executive Subtitle */}
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                Have an upcoming construction project, need a free laser hoistway survey, or require urgent 24/7 elevator maintenance? Reach out directly to our central engineering command desk or certified field engineering team.
+                {cms.heroSubtitle ||
+                  "Have an upcoming construction project, need a free laser hoistway survey, or require urgent 24/7 elevator maintenance? Reach out directly to our central engineering command desk or certified field engineering team."}
               </p>
 
               {/* 4 Direct Channels: 2x2 Clean Architectural Grid */}
